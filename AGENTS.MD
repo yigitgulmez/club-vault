@@ -53,3 +53,6 @@
 - **Branch İsimlendirme:** `<feat|fix|chore>/<issue-no>-<kisa-aciklama>` (Örn: `feat/2-auth-api`).
 - PR açıklamasına ilgili issue'yu kapatması için mutlaka `Closes #<issue-no>` ekle.
 - Değişiklikleri küçük, okunabilir ve tek bir sorumluluğa odaklı tut.
+
+## 8. Mimari / API Kuralları
+- **API Sözleşmesi:** Tüm endpoint yolları, yetki kuralları ve standart hata formatı için `docs/API.md` dosyasını referans al; buradaki kontratın dışına çıkma.
