@@ -27,6 +27,45 @@ enum LoanStatus {
   RETURNED
 }
 
+enum NotificationType {
+  LOAN_CREATED     // İlk ödünç alındığında
+  DUE_SOON_2_DAYS  // Son güne 2 gün kala
+  DUE_TODAY        // Son gün
+  DUE_LAST_HOUR    // Son gün son saat
+  NEW_STOCK        // Kulübe yeni ekipman eklendiğinde
+  BACK_IN_STOCK    // "Haber Ver" denilen ekipman iade edilip müsait olduğunda
+}
+
+model Notification {
+  id          String           @id @default(uuid())
+  userId      String
+  loanId      String?
+  equipmentId String?
+  type        NotificationType
+  title       String
+  message     String
+  isRead      Boolean          @default(false)
+  createdAt   DateTime         @default(now())
+
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  loan      Loan?      @relation(fields: [loanId], references: [id], onDelete: SetNull)
+  equipment Equipment? @relation(fields: [equipmentId], references: [id], onDelete: SetNull)
+
+  @@index([userId, isRead])
+}
+
+model StockAlert {
+  id          String   @id @default(uuid())
+  userId      String
+  equipmentId String
+  createdAt   DateTime @default(now())
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  equipment Equipment @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, equipmentId])
+}
+
 model User {
   id            String   @id @default(uuid())
   firstName     String
@@ -41,6 +80,8 @@ model User {
   presidedClub  Club?          @relation("ClubPresident")
   loans         Loan[]
   refreshTokens RefreshToken[]
+  notifications Notification[]
+  stockAlerts   StockAlert[]
 }
 
 model Club {
@@ -65,8 +106,10 @@ model Equipment {
   createdAt    DateTime        @default(now())
   updatedAt    DateTime        @updatedAt
 
-  club  Club   @relation(fields: [clubId], references: [id], onDelete: Restrict)
-  loans Loan[]
+  club          Club           @relation(fields: [clubId], references: [id], onDelete: Restrict)
+  loans         Loan[]
+  notifications Notification[]
+  stockAlerts   StockAlert[]
 
   @@index([clubId])
   @@index([status])
@@ -78,12 +121,13 @@ model Loan {
   userId      String
   status      LoanStatus @default(ACTIVE)
   borrowedAt  DateTime   @default(now())
-  dueAt       DateTime?
+  dueDate     DateTime
   returnedAt  DateTime?
 
   // Hareket geçmişi bozulamaz: ödünç kaydı olan ekipman/kullanıcı silinemez.
-  equipment Equipment @relation(fields: [equipmentId], references: [id], onDelete: Restrict)
-  user      User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  equipment     Equipment      @relation(fields: [equipmentId], references: [id], onDelete: Restrict)
+  user          User           @relation(fields: [userId], references: [id], onDelete: Restrict)
+  notifications Notification[]
 
   @@index([equipmentId])
   @@index([userId])
