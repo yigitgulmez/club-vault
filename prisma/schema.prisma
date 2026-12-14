@@ -1,0 +1,103 @@
+// ClubVault — Prisma şeması
+// Kurallar: AGENTS.md Bölüm 3 (UUID ID'ler, Loan -> Equipment onDelete: Restrict)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Prisma 7: bağlantı adresi `prisma.config.ts` içinde tanımlanır (DATABASE_URL).
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  CLUB_PRESIDENT
+  MEMBER
+}
+
+enum EquipmentStatus {
+  AVAILABLE
+  BORROWED
+  MAINTENANCE
+}
+
+enum LoanStatus {
+  ACTIVE
+  RETURNED
+}
+
+model User {
+  id            String   @id @default(uuid())
+  firstName     String
+  lastName      String
+  email         String   @unique
+  passwordHash  String
+  studentNumber String?  @unique
+  role          Role     @default(MEMBER)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  presidedClub  Club?          @relation("ClubPresident")
+  loans         Loan[]
+  refreshTokens RefreshToken[]
+}
+
+model Club {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  presidentId String?  @unique
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  president User?       @relation("ClubPresident", fields: [presidentId], references: [id], onDelete: SetNull)
+  equipment Equipment[]
+}
+
+model Equipment {
+  id           String          @id @default(uuid())
+  name         String
+  description  String?
+  serialNumber String?         @unique
+  status       EquipmentStatus @default(AVAILABLE)
+  clubId       String
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  club  Club   @relation(fields: [clubId], references: [id], onDelete: Restrict)
+  loans Loan[]
+
+  @@index([clubId])
+  @@index([status])
+}
+
+model Loan {
+  id          String     @id @default(uuid())
+  equipmentId String
+  userId      String
+  status      LoanStatus @default(ACTIVE)
+  borrowedAt  DateTime   @default(now())
+  dueAt       DateTime?
+  returnedAt  DateTime?
+
+  // Hareket geçmişi bozulamaz: ödünç kaydı olan ekipman/kullanıcı silinemez.
+  equipment Equipment @relation(fields: [equipmentId], references: [id], onDelete: Restrict)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([equipmentId])
+  @@index([userId])
+  @@index([status])
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  tokenHash String   @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
