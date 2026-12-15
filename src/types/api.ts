@@ -17,6 +17,11 @@ export interface ApiErrorPayload {
   details?: Record<string, string[]>;
 }
 
+export interface ClubSummary {
+  id: string;
+  name: string;
+}
+
 export interface AuthUser {
   id: string;
   firstName: string;
@@ -24,10 +29,63 @@ export interface AuthUser {
   email: string;
   studentNumber?: string | null;
   role: Role;
-  presidedClub?: {
+  presidedClub?: ClubSummary | null;
+}
+
+export interface UserSummary {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  studentNumber?: string | null;
+  role: Role;
+  presidedClub?: ClubSummary | null;
+}
+
+export interface ClubItem {
+  id: string;
+  name: string;
+  description?: string | null;
+  presidentId?: string | null;
+  president?: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+  } | null;
+  _count?: {
+    equipment: number;
+  };
+}
+
+export interface EquipmentItem {
+  id: string;
+  name: string;
+  description?: string | null;
+  serialNumber?: string | null;
+  status: EquipmentStatus;
+  clubId: string;
+  club?: ClubSummary;
+  clubName?: string;
+  hasStockAlert?: boolean;
+  createdAt?: string;
+}
+
+export interface LoanItem {
+  id: string;
+  equipmentId: string;
+  userId: string;
+  status: LoanStatus;
+  borrowedAt: string;
+  dueDate: string;
+  returnedAt?: string | null;
+  equipment?: {
     id: string;
     name: string;
-  } | null;
+    serialNumber?: string | null;
+    status?: EquipmentStatus;
+    club?: ClubSummary;
+  };
 }
 
 export interface NotificationItem {
