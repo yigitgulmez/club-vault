@@ -6,7 +6,8 @@
     "dev": "bun --bun next dev",
     "build": "bun --bun next build",
     "start": "bun --bun next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "db:seed": "bun prisma/seed.ts"
   },
   "dependencies": {
     "@prisma/adapter-neon": "7.10.1",
