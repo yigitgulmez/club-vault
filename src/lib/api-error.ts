@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-/** Standart hata format� (docs/API.md). */
+/** Standart hata formatı (docs/API.md). */
 export type ApiErrorBody = {
   error: string;
   details?: Record<string, string[]>;
@@ -16,7 +16,7 @@ export function apiError(
   return NextResponse.json(body, { status });
 }
 
-/** ZodError -> 400 + alan bazl� details. */
+/** ZodError -> 400 + alan bazlı details. */
 export function handleZodError(err: z.ZodError): NextResponse<ApiErrorBody> {
   const details: Record<string, string[]> = {};
   for (const issue of err.issues) {
