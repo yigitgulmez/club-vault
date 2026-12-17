@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const createLoanSchema = z.object({
-  equipmentId: z.uuid("Geçersiz ekipman ID"),
+  equipmentId: z.uuid("GeÃ§ersiz ekipman ID"),
 });
 
 export const loanQuerySchema = z.object({
