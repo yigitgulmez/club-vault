@@ -1,13 +1,17 @@
 import { z } from "zod";
 
 export const createClubSchema = z.object({
-  name: z.string().trim().min(1, "Kulüp adı zorunludur"),
-  description: z.string().trim().optional(),
+  name: z.string().trim().min(1, "Kulüp adı zorunludur").max(100, "Kulüp adı en fazla 100 karakter olabilir"),
+  description: z.string().trim().max(1000, "Açıklama en fazla 1000 karakter olabilir").optional(),
   presidentId: z.uuid("Geçersiz başkan ID").optional(),
 });
 
 export const assignPresidentSchema = z.object({
   presidentId: z.uuid("Geçersiz başkan ID").nullable(),
+});
+
+export const clubIdParamSchema = z.object({
+  id: z.uuid("Geçersiz kulüp ID"),
 });
 
 export type CreateClubInput = z.infer<typeof createClubSchema>;
