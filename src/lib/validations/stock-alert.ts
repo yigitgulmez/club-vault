@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const createStockAlertSchema = z.object({
-  equipmentId: z.uuid("Geçersiz ekipman ID"),
+  equipmentId: z.uuid("GeÃ§ersiz ekipman ID"),
 });
 
 export type CreateStockAlertInput = z.infer<typeof createStockAlertSchema>;

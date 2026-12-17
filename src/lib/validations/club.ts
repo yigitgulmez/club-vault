@@ -1,13 +1,13 @@
 import { z } from "zod";
 
 export const createClubSchema = z.object({
-  name: z.string().trim().min(1, "Kulüp adý zorunludur"),
+  name: z.string().trim().min(1, "KulÃ¼p adÄ± zorunludur"),
   description: z.string().trim().optional(),
-  presidentId: z.uuid("Geçersiz baþkan ID").optional(),
+  presidentId: z.uuid("GeÃ§ersiz baÅŸkan ID").optional(),
 });
 
 export const assignPresidentSchema = z.object({
-  presidentId: z.uuid("Geçersiz baþkan ID").nullable(),
+  presidentId: z.uuid("GeÃ§ersiz baÅŸkan ID").nullable(),
 });
 
 export type CreateClubInput = z.infer<typeof createClubSchema>;

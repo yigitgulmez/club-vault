@@ -7,20 +7,20 @@ export const registerSchema = z.object({
     .string()
     .trim()
     .toLowerCase()
-    .pipe(z.email("Geçerli bir e-posta adresi girin"))
+    .pipe(z.email("Geï¿½erli bir e-posta adresi girin"))
     .refine((v) => v.endsWith(".edu.tr"), {
-      message: "Sadece .edu.tr uzantılı mail kabul edilir",
+      message: "Sadece .edu.tr uzantÄ±lÄ± mail kabul edilir",
     }),
   studentNumber: z
     .string()
     .trim()
-    .regex(/^\d+$/, "Öğrenci numarası sadece rakamlardan oluşmalıdır"),
-  password: z.string().min(8, "Şifre en az 8 karakter olmalıdır"),
+    .regex(/^\d+$/, "Ã¶ÄŸrenci numarasÄ± sadece rakamlardan oluÅŸmalÄ±dÄ±r"),
+  password: z.string().min(8, "ÅŸifre en az 8 karakter olmalÄ±dÄ±r"),
 });
 
 export const loginSchema = z.object({
-  email: z.string().trim().toLowerCase().pipe(z.email("Geçerli bir e-posta adresi girin")),
-  password: z.string().min(1, "Şifre zorunludur"),
+  email: z.string().trim().toLowerCase().pipe(z.email("GeÃ§erli bir e-posta adresi girin")),
+  password: z.string().min(1, "ÅŸifre zorunludur"),
 });
 
 export type RegisterInput = z.infer<typeof registerSchema>;
