@@ -1,20 +1,20 @@
 import { z } from "zod";
 
 export const createEquipmentSchema = z.object({
-  name: z.string().trim().min(1, "Ekipman adý zorunludur"),
+  name: z.string().trim().min(1, "Ekipman adÄ± zorunludur"),
   description: z.string().trim().optional(),
   serialNumber: z.string().trim().optional(),
 });
 
 export const updateEquipmentSchema = z.object({
-  name: z.string().trim().min(1, "Ekipman adý boþ olamaz").optional(),
+  name: z.string().trim().min(1, "Ekipman adÄ± boÅŸ olamaz").optional(),
   description: z.string().trim().optional(),
   serialNumber: z.string().trim().optional(),
   status: z.enum(["AVAILABLE", "MAINTENANCE"]).optional(),
 });
 
 export const equipmentQuerySchema = z.object({
-  clubId: z.uuid("Geçersiz kulüp ID").optional(),
+  clubId: z.uuid("Geï¿½ersiz kulï¿½p ID").optional(),
   status: z.enum(["AVAILABLE", "BORROWED", "MAINTENANCE"]).optional(),
 });
 
