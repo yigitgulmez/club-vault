@@ -1,8 +1,9 @@
 import type { NextResponse } from "next/server";
 import { ACCESS_TOKEN_TTL_SECONDS, REFRESH_TOKEN_TTL_SECONDS } from "./jwt";
 
-export const ACCESS_COOKIE = "access_token";
-export const REFRESH_COOKIE = "refresh_token";
+import { ACCESS_COOKIE, REFRESH_COOKIE } from "./constants";
+
+export { ACCESS_COOKIE, REFRESH_COOKIE };
 
 function baseOptions(maxAge: number) {
   return {
