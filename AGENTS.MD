@@ -57,3 +57,7 @@
 
 ## 8. Architecture & API Contract
 - Follow `docs/API.md` strictly for all routes, permissions, and the standard error format (`{ "error": string, "details"?: Record<string, string[]> }`).
+
+## 9. Encoding & File Rules
+- Always create and save all source files (`*.ts`, `*.tsx`, `*.json`, `*.md`, etc.) using **UTF-8 (without BOM)** encoding.
+- Write Turkish characters (`ç, ğ, ı, İ, ö, ş, ü`) directly as valid UTF-8. When writing files via PowerShell, explicitly use `-Encoding utf8` (or prefer Node/Bun file-writing APIs).
