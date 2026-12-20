@@ -5,7 +5,9 @@ export const createLoanSchema = z.object({
 });
 
 export const loanQuerySchema = z.object({
-  status: z.enum(["ACTIVE", "RETURNED"], "Durum yalnızca ACTIVE veya RETURNED olabilir").optional(),
+  status: z
+    .enum(["ACTIVE", "RETURNED"], "Durum yalnızca ACTIVE veya RETURNED olabilir")
+    .optional(),
 });
 
 export const loanIdParamSchema = z.object({
@@ -14,3 +16,4 @@ export const loanIdParamSchema = z.object({
 
 export type CreateLoanInput = z.infer<typeof createLoanSchema>;
 export type LoanQuery = z.infer<typeof loanQuerySchema>;
+export type LoanIdParamInput = z.infer<typeof loanIdParamSchema>;

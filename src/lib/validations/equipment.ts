@@ -3,10 +3,16 @@ import { z } from "zod";
 const nameField = z
   .string()
   .trim()
-  .min(1, "Ekipman adı zorunludur")
+  .min(2, "Ekipman adı en az 2 karakter olmalı")
   .max(150, "Ekipman adı en fazla 150 karakter olabilir");
-const descriptionField = z.string().trim().max(1000, "Açıklama en fazla 1000 karakter olabilir");
-const serialNumberField = z.string().trim().max(100, "Seri numarası en fazla 100 karakter olabilir");
+const descriptionField = z
+  .string()
+  .trim()
+  .max(1000, "Açıklama en fazla 1000 karakter olabilir");
+const serialNumberField = z
+  .string()
+  .trim()
+  .max(100, "Seri numarası en fazla 100 karakter olabilir");
 
 export const createEquipmentSchema = z.object({
   name: nameField,
@@ -41,3 +47,4 @@ export const equipmentIdParamSchema = z.object({
 export type CreateEquipmentInput = z.infer<typeof createEquipmentSchema>;
 export type UpdateEquipmentInput = z.infer<typeof updateEquipmentSchema>;
 export type EquipmentQuery = z.infer<typeof equipmentQuerySchema>;
+export type EquipmentIdParamInput = z.infer<typeof equipmentIdParamSchema>;
