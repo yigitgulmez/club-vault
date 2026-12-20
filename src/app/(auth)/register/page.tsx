@@ -53,6 +53,7 @@ export default function RegisterPage() {
       await apiClient.post<AuthUser>("/api/auth/register", parsed.data, {
         skipAuthRefresh: true,
       });
+      window.dispatchEvent(new Event("clubvault-auth-change"));
       router.replace("/");
       router.refresh();
     } catch (err) {
