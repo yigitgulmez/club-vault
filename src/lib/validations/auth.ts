@@ -7,8 +7,10 @@ export const registerSchema = z.object({
     .string()
     .trim()
     .toLowerCase()
-    .email("Geçerli bir e-posta girin")
-    .endsWith(".edu.tr", "Sadece .edu.tr uzantılı mail kabul edilir"),
+    .pipe(z.email("Geçerli bir e-posta adresi girin"))
+    .refine((v) => v.endsWith(".edu.tr"), {
+      message: "Sadece .edu.tr uzantılı mail kabul edilir",
+    }),
   studentNumber: z
     .string()
     .trim()
@@ -22,7 +24,7 @@ export const loginSchema = z.object({
     .string()
     .trim()
     .toLowerCase()
-    .email("Geçerli bir e-posta girin"),
+    .pipe(z.email("Geçerli bir e-posta adresi girin")),
   password: z.string().min(1, "Şifre zorunludur"),
 });
 

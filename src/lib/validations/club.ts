@@ -9,14 +9,19 @@ export const createClubSchema = z.object({
   description: z
     .string()
     .trim()
-    .max(500, "Açıklama en fazla 500 karakter olabilir")
+    .max(1000, "Açıklama en fazla 1000 karakter olabilir")
     .optional(),
-  presidentId: z.string().uuid("Geçerli bir kullanıcı seçin").optional(),
+  presidentId: z.uuid("Geçersiz başkan ID").optional(),
 });
 
 export const assignPresidentSchema = z.object({
-  presidentId: z.string().uuid("Geçerli bir kullanıcı seçin").nullable(),
+  presidentId: z.uuid("Geçersiz başkan ID").nullable(),
+});
+
+export const clubIdParamSchema = z.object({
+  id: z.uuid("Geçersiz kulüp ID"),
 });
 
 export type CreateClubInput = z.infer<typeof createClubSchema>;
 export type AssignPresidentInput = z.infer<typeof assignPresidentSchema>;
+export type ClubIdParamInput = z.infer<typeof clubIdParamSchema>;
