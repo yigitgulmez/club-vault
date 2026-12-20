@@ -16,6 +16,25 @@ export function apiError(
   return NextResponse.json(body, { status });
 }
 
+/**
+ * Servis / transaction içinden fırlatılan alan hatası.
+ * Transaction rollback olduktan sonra Route Handler'da standart hata yanıtına çevrilir.
+ */
+export class ApiServiceError extends Error {
+  constructor(
+    message: string,
+    public readonly status: number,
+    public readonly details?: Record<string, string[]>,
+  ) {
+    super(message);
+    this.name = "ApiServiceError";
+  }
+
+  toResponse(): NextResponse<ApiErrorBody> {
+    return apiError(this.message, this.status, this.details);
+  }
+}
+
 /** ZodError -> 400 + alan bazlı details. */
 export function handleZodError(err: z.ZodError): NextResponse<ApiErrorBody> {
   const details: Record<string, string[]> = {};
