@@ -3,13 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
-import { Badge } from "@/components/ui";
 import type { AuthUser } from "@/types/api";
 import {
   getNavItemsForRole,
   isNavItemActive,
   type NavItem,
-  ROLE_META,
 } from "./nav-items";
 
 function NavIcon({ icon }: { icon: NavItem["icon"] }) {
@@ -100,32 +98,10 @@ function SidebarContent({
 }) {
   const pathname = usePathname();
   const navItems = getNavItemsForRole(user?.role);
-  const roleMeta = user ? ROLE_META[user.role] : null;
 
   return (
     <div className="flex h-full flex-col justify-between p-4">
       <div className="space-y-6">
-        {user && (
-          <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-900">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                {user.firstName} {user.lastName}
-              </p>
-              {roleMeta && (
-                <Badge variant={roleMeta.variant}>{roleMeta.label}</Badge>
-              )}
-            </div>
-            <p className="mt-1 truncate text-xs text-zinc-500 dark:text-zinc-400">
-              {user.email}
-            </p>
-            {user.role === "CLUB_PRESIDENT" && user.presidedClub && (
-              <p className="mt-2 rounded-md bg-indigo-50 px-2 py-1 text-xs font-medium text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
-                Kulüp: {user.presidedClub.name}
-              </p>
-            )}
-          </div>
-        )}
-
         <nav aria-label="Kenar menüsü" className="space-y-1">
           <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
             Menü

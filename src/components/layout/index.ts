@@ -15,3 +15,4 @@ export {
   type NotificationBellProps,
 } from "./NotificationBell";
 export { Sidebar, type SidebarProps } from "./Sidebar";
+export { ThemeToggle } from "./ThemeToggle";

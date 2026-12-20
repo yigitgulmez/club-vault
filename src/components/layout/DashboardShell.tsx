@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { apiClient } from "@/lib/api-client";
 import type { AuthUser, NotificationItem } from "@/types/api";
@@ -17,6 +18,7 @@ export function DashboardShell({
   initialUser = null,
   initialNotifications,
 }: DashboardShellProps) {
+  const pathname = usePathname();
   const [fetchedUser, setFetchedUser] = useState<AuthUser | null>(null);
   const [loggedOut, setLoggedOut] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -29,23 +31,31 @@ export function DashboardShell({
     }
 
     let cancelled = false;
-    apiClient
-      .get<AuthUser>("/api/auth/me")
-      .then((me) => {
-        if (!cancelled) {
-          setFetchedUser(me);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setFetchedUser(null);
-        }
-      });
 
+    const loadCurrentUser = () => {
+      apiClient
+        .get<AuthUser>("/api/auth/me")
+        .then((me) => {
+          if (!cancelled) {
+            setLoggedOut(false);
+            setFetchedUser(me);
+          }
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setFetchedUser(null);
+          }
+        });
+    };
+
+    loadCurrentUser();
+
+    window.addEventListener("clubvault-auth-change", loadCurrentUser);
     return () => {
       cancelled = true;
+      window.removeEventListener("clubvault-auth-change", loadCurrentUser);
     };
-  }, [initialUser]);
+  }, [initialUser, pathname]);
 
   return (
     <div className="min-h-screen flex flex-col bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">

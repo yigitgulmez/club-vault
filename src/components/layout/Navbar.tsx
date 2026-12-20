@@ -1,17 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Badge, Button } from "@/components/ui";
 import { apiClient } from "@/lib/api-client";
 import type { AuthUser, NotificationItem } from "@/types/api";
-import {
-  getNavItemsForRole,
-  isNavItemActive,
-  ROLE_META,
-} from "./nav-items";
+import { ROLE_META } from "./nav-items";
 import { NotificationBell } from "./NotificationBell";
+import { ThemeToggle } from "./ThemeToggle";
 
 export interface NavbarProps {
   user: AuthUser | null;
@@ -26,11 +23,9 @@ export function Navbar({
   onOpenSidebar,
   onLoggedOut,
 }: NavbarProps) {
-  const pathname = usePathname();
   const router = useRouter();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
-  const navItems = getNavItemsForRole(user?.role);
   const roleMeta = user ? ROLE_META[user.role] : null;
 
   const handleLogout = async () => {
@@ -86,36 +81,12 @@ export function Navbar({
             </span>
             <span className="text-base">ClubVault</span>
           </Link>
-
-          {navItems.length > 0 && (
-            <nav
-              aria-label="Üst menü"
-              className="ml-4 hidden items-center gap-1 lg:flex"
-            >
-              {navItems.map((item) => {
-                const active = isNavItemActive(pathname, item.href);
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={[
-                      "rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
-                      active
-                        ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300"
-                        : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100",
-                    ].join(" ")}
-                  >
-                    {item.label}
-                  </Link>
-                );
-              })}
-            </nav>
-          )}
         </div>
 
         <div className="flex items-center gap-2.5 sm:gap-3">
           {user ? (
             <>
+              <ThemeToggle />
               <NotificationBell
                 enabled
                 initialNotifications={initialNotifications}
@@ -146,6 +117,7 @@ export function Navbar({
             </>
           ) : (
             <div className="flex items-center gap-2">
+              <ThemeToggle />
               <Link
                 href="/login"
                 className="rounded-lg px-3 py-1.5 text-sm font-medium text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
