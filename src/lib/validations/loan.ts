@@ -5,7 +5,11 @@ export const createLoanSchema = z.object({
 });
 
 export const loanQuerySchema = z.object({
-  status: z.enum(["ACTIVE", "RETURNED"]).optional(),
+  status: z.enum(["ACTIVE", "RETURNED"], "Durum yalnızca ACTIVE veya RETURNED olabilir").optional(),
+});
+
+export const loanIdParamSchema = z.object({
+  id: z.uuid("Geçersiz ödünç ID"),
 });
 
 export type CreateLoanInput = z.infer<typeof createLoanSchema>;
