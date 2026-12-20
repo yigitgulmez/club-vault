@@ -1,4 +1,8 @@
 export {
+  AccessDeniedCard,
+  type AccessDeniedCardProps,
+} from "./AccessDeniedCard";
+export {
   DashboardShell,
   type DashboardShellProps,
 } from "./DashboardShell";
