@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Badge, Button } from "@/components/ui";
+import { Badge, Button, Modal } from "@/components/ui";
 import { ApiError, apiClient } from "@/lib/api-client";
 import {
   formatDateTr,
@@ -16,6 +16,9 @@ export default function LoansPage() {
   const [loans, setLoans] = useState<LoanItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [returningLoanId, setReturningLoanId] = useState<string | null>(null);
+  const [confirmingReturn, setConfirmingReturn] = useState<LoanItem | null>(
+    null,
+  );
   const [feedback, setFeedback] = useState<{
     type: "success" | "error";
     message: string;
@@ -81,6 +84,7 @@ export default function LoansPage() {
       });
     } finally {
       setReturningLoanId(null);
+      setConfirmingReturn(null);
     }
   };
 
@@ -189,8 +193,8 @@ export default function LoansPage() {
                     <Button
                       fullWidth
                       variant="outline"
-                      isLoading={isReturning}
-                      onClick={() => void handleReturn(loan)}
+                      disabled={isReturning}
+                      onClick={() => setConfirmingReturn(loan)}
                     >
                       İade Et
                     </Button>
@@ -265,6 +269,75 @@ export default function LoansPage() {
           )}
         </div>
       </section>
+
+      <Modal
+        open={Boolean(confirmingReturn)}
+        onClose={() => {
+          if (!returningLoanId) {
+            setConfirmingReturn(null);
+          }
+        }}
+        title="İadeyi Onayla"
+        description="Ekipmanı iade ettiğinizde diğer üyeler için tekrar müsait duruma geçer."
+        size="sm"
+        footer={
+          <>
+            <Button
+              variant="outline"
+              disabled={Boolean(returningLoanId)}
+              onClick={() => setConfirmingReturn(null)}
+            >
+              Vazgeç
+            </Button>
+            <Button
+              isLoading={
+                Boolean(confirmingReturn) &&
+                returningLoanId === confirmingReturn?.id
+              }
+              onClick={() => {
+                if (confirmingReturn) {
+                  void handleReturn(confirmingReturn);
+                }
+              }}
+            >
+              Onayla ve İade Et
+            </Button>
+          </>
+        }
+      >
+        {confirmingReturn && (
+          <div className="space-y-2 text-sm text-zinc-600 dark:text-zinc-300">
+            <p>
+              <strong className="text-zinc-900 dark:text-zinc-100">
+                Ekipman:
+              </strong>{" "}
+              {confirmingReturn.equipment?.name ?? "Ekipman"}
+            </p>
+            {confirmingReturn.equipment?.serialNumber && (
+              <p>
+                <strong className="text-zinc-900 dark:text-zinc-100">
+                  Seri No:
+                </strong>{" "}
+                <span className="font-mono text-xs">
+                  {confirmingReturn.equipment.serialNumber}
+                </span>
+              </p>
+            )}
+            <p>
+              <strong className="text-zinc-900 dark:text-zinc-100">
+                Kulüp:
+              </strong>{" "}
+              {confirmingReturn.equipment?.club?.name ?? "Kulüp Ekipmanı"}
+            </p>
+            <p>
+              <strong className="text-zinc-900 dark:text-zinc-100">
+                Son İade Tarihi:
+              </strong>{" "}
+              {formatDateTr(confirmingReturn.dueDate)}
+            </p>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

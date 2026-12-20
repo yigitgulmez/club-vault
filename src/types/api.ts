@@ -68,6 +68,7 @@ export interface EquipmentItem {
   club?: ClubSummary;
   clubName?: string;
   hasStockAlert?: boolean;
+  isBorrowedByMe?: boolean;
   createdAt?: string;
 }
 

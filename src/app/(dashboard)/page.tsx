@@ -1,22 +1,31 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Badge, Button, Input } from "@/components/ui";
+import { Badge, Button, Input, Modal, Select } from "@/components/ui";
 import { ApiError, apiClient } from "@/lib/api-client";
 import { EQUIPMENT_STATUS_META, unwrapList } from "@/lib/format";
-import type { ClubItem, EquipmentItem, EquipmentStatus } from "@/types/api";
+import type {
+  ClubItem,
+  EquipmentItem,
+  EquipmentStatus,
+  LoanItem,
+} from "@/types/api";
 
 const AUTO_REFRESH_MS = 30_000;
 
 export default function CatalogPage() {
   const [clubs, setClubs] = useState<ClubItem[]>([]);
   const [equipmentList, setEquipmentList] = useState<EquipmentItem[]>([]);
+  const [myActiveEquipmentIds, setMyActiveEquipmentIds] = useState<string[]>(
+    [],
+  );
   const [selectedClubId, setSelectedClubId] = useState<string>("");
   const [selectedStatus, setSelectedStatus] = useState<string>("");
   const [searchQuery, setSearchQuery] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [busyEquipmentId, setBusyEquipmentId] = useState<string | null>(null);
+  const [confirmingBorrow, setConfirmingBorrow] =
+    useState<EquipmentItem | null>(null);
   const [feedback, setFeedback] = useState<{
     type: "success" | "warning" | "error";
     message: string;
@@ -39,10 +48,31 @@ export default function CatalogPage() {
       const path = query ? `/api/equipment?${query}` : "/api/equipment";
 
       try {
-        const data = await apiClient.get<
-          EquipmentItem[] | { equipment: EquipmentItem[] }
-        >(path);
-        setEquipmentList(unwrapList<EquipmentItem>(data, "equipment"));
+        const [equipmentResult, loansResult] = await Promise.allSettled([
+          apiClient.get<EquipmentItem[] | { equipment: EquipmentItem[] }>(path),
+          apiClient.get<LoanItem[] | { loans: LoanItem[] }>(
+            "/api/loans?status=ACTIVE",
+          ),
+        ]);
+
+        if (equipmentResult.status === "rejected") {
+          throw equipmentResult.reason;
+        }
+
+        setEquipmentList(
+          unwrapList<EquipmentItem>(equipmentResult.value, "equipment"),
+        );
+
+        if (loansResult.status === "fulfilled") {
+          const activeLoans = unwrapList<LoanItem>(loansResult.value, "loans");
+          setMyActiveEquipmentIds(
+            activeLoans
+              .filter((loan) => loan.status === "ACTIVE")
+              .map((loan) => loan.equipmentId),
+          );
+        } else {
+          setMyActiveEquipmentIds([]);
+        }
       } catch (err) {
         setFeedback({
           type: "error",
@@ -90,10 +120,12 @@ export default function CatalogPage() {
     }, AUTO_REFRESH_MS);
 
     window.addEventListener("focus", handleFocus);
+    window.addEventListener("clubvault-auth-change", handleFocus);
     return () => {
       window.clearTimeout(loadTimer);
       window.clearInterval(intervalId);
       window.removeEventListener("focus", handleFocus);
+      window.removeEventListener("clubvault-auth-change", handleFocus);
     };
   }, [loadEquipment]);
 
@@ -146,6 +178,7 @@ export default function CatalogPage() {
       }
     } finally {
       setBusyEquipmentId(null);
+      setConfirmingBorrow(null);
     }
   };
 
@@ -186,6 +219,7 @@ export default function CatalogPage() {
       });
     } finally {
       setBusyEquipmentId(null);
+      setConfirmingBorrow(null);
     }
   };
 
@@ -209,12 +243,6 @@ export default function CatalogPage() {
           >
             Listeyi Yenile
           </Button>
-          <Link
-            href="/loans"
-            className="inline-flex h-8 items-center rounded-md bg-zinc-900 px-3 text-xs font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
-          >
-            Ödünç Geçmişim
-          </Link>
         </div>
       </div>
 
@@ -242,51 +270,35 @@ export default function CatalogPage() {
           onChange={(e) => setSearchQuery(e.target.value)}
         />
 
-        <div className="flex flex-col gap-1.5">
-          <label
-            htmlFor="club-filter"
-            className="text-sm font-medium text-zinc-800 dark:text-zinc-200"
-          >
-            Kulüp Filtresi
-          </label>
-          <select
-            id="club-filter"
-            value={selectedClubId}
-            onChange={(e) => setSelectedClubId(e.target.value)}
-            className="h-10 rounded-lg border border-zinc-300 bg-white px-3 text-sm text-zinc-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
-          >
-            <option value="">Tüm Kulüpler</option>
-            {clubs.map((club) => (
-              <option key={club.id} value={club.id}>
-                {club.name}
-              </option>
-            ))}
-          </select>
-        </div>
+        <Select
+          id="club-filter"
+          label="Kulüp Filtresi"
+          value={selectedClubId}
+          onChange={(e) => setSelectedClubId(e.target.value)}
+        >
+          <option value="">Tüm Kulüpler</option>
+          {clubs.map((club) => (
+            <option key={club.id} value={club.id}>
+              {club.name}
+            </option>
+          ))}
+        </Select>
 
-        <div className="flex flex-col gap-1.5">
-          <label
-            htmlFor="status-filter"
-            className="text-sm font-medium text-zinc-800 dark:text-zinc-200"
-          >
-            Durum Filtresi
-          </label>
-          <select
-            id="status-filter"
-            value={selectedStatus}
-            onChange={(e) => setSelectedStatus(e.target.value)}
-            className="h-10 rounded-lg border border-zinc-300 bg-white px-3 text-sm text-zinc-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
-          >
-            <option value="">Tüm Durumlar</option>
-            {(["AVAILABLE", "BORROWED", "MAINTENANCE"] as EquipmentStatus[]).map(
-              (status) => (
-                <option key={status} value={status}>
-                  {EQUIPMENT_STATUS_META[status].label}
-                </option>
-              ),
-            )}
-          </select>
-        </div>
+        <Select
+          id="status-filter"
+          label="Durum Filtresi"
+          value={selectedStatus}
+          onChange={(e) => setSelectedStatus(e.target.value)}
+        >
+          <option value="">Tüm Durumlar</option>
+          {(["AVAILABLE", "BORROWED", "MAINTENANCE"] as EquipmentStatus[]).map(
+            (status) => (
+              <option key={status} value={status}>
+                {EQUIPMENT_STATUS_META[status].label}
+              </option>
+            ),
+          )}
+        </Select>
       </div>
 
       {isLoading ? (
@@ -309,6 +321,10 @@ export default function CatalogPage() {
             const clubLabel =
               equipment.club?.name ?? equipment.clubName ?? "Kulüp Ekipmanı";
             const isBusy = busyEquipmentId === equipment.id;
+            const borrowedByMe =
+              equipment.status === "BORROWED" &&
+              (Boolean(equipment.isBorrowedByMe) ||
+                myActiveEquipmentIds.includes(equipment.id));
 
             return (
               <article
@@ -346,11 +362,15 @@ export default function CatalogPage() {
                   {equipment.status === "AVAILABLE" ? (
                     <Button
                       fullWidth
-                      isLoading={isBusy}
-                      onClick={() => void handleBorrow(equipment)}
+                      disabled={isBusy}
+                      onClick={() => setConfirmingBorrow(equipment)}
                     >
                       Ödünç Al (7 Gün)
                     </Button>
+                  ) : borrowedByMe ? (
+                    <div className="flex h-10 w-full items-center justify-center rounded-lg border border-indigo-200 bg-indigo-50 px-3 text-sm font-medium text-indigo-700 dark:border-indigo-900 dark:bg-indigo-950/50 dark:text-indigo-300">
+                      Şu An Sende
+                    </div>
                   ) : (
                     <Button
                       fullWidth
@@ -369,6 +389,75 @@ export default function CatalogPage() {
           })}
         </div>
       )}
+
+      <Modal
+        open={Boolean(confirmingBorrow)}
+        onClose={() => {
+          if (!busyEquipmentId) {
+            setConfirmingBorrow(null);
+          }
+        }}
+        title="Ödünç Almayı Onayla"
+        description="Onayladığınızda ekipman sabit 7 günlüğüne adınıza kaydedilir."
+        size="sm"
+        footer={
+          <>
+            <Button
+              variant="outline"
+              disabled={Boolean(busyEquipmentId)}
+              onClick={() => setConfirmingBorrow(null)}
+            >
+              Vazgeç
+            </Button>
+            <Button
+              isLoading={
+                Boolean(confirmingBorrow) &&
+                busyEquipmentId === confirmingBorrow?.id
+              }
+              onClick={() => {
+                if (confirmingBorrow) {
+                  void handleBorrow(confirmingBorrow);
+                }
+              }}
+            >
+              Onayla ve Ödünç Al
+            </Button>
+          </>
+        }
+      >
+        {confirmingBorrow && (
+          <div className="space-y-2 text-sm text-zinc-600 dark:text-zinc-300">
+            <p>
+              <strong className="text-zinc-900 dark:text-zinc-100">
+                Ekipman:
+              </strong>{" "}
+              {confirmingBorrow.name}
+            </p>
+            {confirmingBorrow.serialNumber && (
+              <p>
+                <strong className="text-zinc-900 dark:text-zinc-100">
+                  Seri No:
+                </strong>{" "}
+                <span className="font-mono text-xs">
+                  {confirmingBorrow.serialNumber}
+                </span>
+              </p>
+            )}
+            <p>
+              <strong className="text-zinc-900 dark:text-zinc-100">
+                Kulüp:
+              </strong>{" "}
+              {confirmingBorrow.club?.name ??
+                confirmingBorrow.clubName ??
+                "Kulüp Ekipmanı"}
+            </p>
+            <p className="rounded-lg bg-zinc-50 p-2.5 text-xs text-zinc-500 dark:bg-zinc-800/60 dark:text-zinc-400">
+              7 gün dolmadan istediğiniz zaman <strong>Ödünç Geçmişim</strong>{" "}
+              sayfasından tek tıkla iade edebilirsiniz.
+            </p>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }
