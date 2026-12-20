@@ -66,10 +66,14 @@ const DUE_REMINDERS: ReadonlyArray<{
   },
 ];
 
+const DUE_REMINDER_TYPES: NotificationType[] = DUE_REMINDERS.map((r) => r.type);
+
 /**
  * Lazy check: kullanıcının aktif ödünçleri için süresi gelen hatırlatmaları oluşturur.
  * Her ödünç için yalnızca şu anki en acil hatırlatma eklenir; aynı veya daha acil
  * bir hatırlatma zaten varsa tekrar oluşturulmaz. Süresi geçmiş ödünçler atlanır.
+ * Eşzamanlı `GET /api/notifications` isteklerinde tekrarlı kayıt oluşmaması için
+ * kullanıcı bazlı transaction-scoped advisory lock kullanılır.
  */
 export async function createDueReminders(userId: string, now = new Date()): Promise<number> {
   const loans = await prisma.loan.findMany({
@@ -84,15 +88,22 @@ export async function createDueReminders(userId: string, now = new Date()): Prom
       equipmentId: true,
       equipment: { select: { name: true } },
       notifications: {
-        where: { type: { in: DUE_REMINDERS.map((r) => r.type) } },
+        where: { userId, type: { in: DUE_REMINDER_TYPES } },
         select: { type: true },
       },
     },
   });
 
-  const data: Prisma.NotificationCreateManyInput[] = [];
+  const candidates: Array<{
+    index: number;
+    loanId: string;
+    input: Prisma.NotificationCreateManyInput;
+  }> = [];
+
   for (const loan of loans) {
     const remainingMs = loan.dueDate.getTime() - now.getTime();
+    if (remainingMs <= 0) continue;
+
     const index = DUE_REMINDERS.findIndex((r) => remainingMs <= r.withinMs);
     if (index === -1) continue;
 
@@ -101,19 +112,59 @@ export async function createDueReminders(userId: string, now = new Date()): Prom
     if (DUE_REMINDERS.slice(0, index + 1).some((r) => sentTypes.has(r.type))) continue;
 
     const reminder = DUE_REMINDERS[index];
-    data.push({
-      userId,
+    candidates.push({
+      index,
       loanId: loan.id,
-      equipmentId: loan.equipmentId,
-      type: reminder.type,
-      title: reminder.title,
-      message: reminder.message(loan.equipment.name),
+      input: {
+        userId,
+        loanId: loan.id,
+        equipmentId: loan.equipmentId,
+        type: reminder.type,
+        title: reminder.title,
+        message: reminder.message(loan.equipment.name),
+      },
     });
   }
 
-  if (data.length === 0) return 0;
-  const { count } = await prisma.notification.createMany({ data });
-  return count;
+  if (candidates.length === 0) return 0;
+
+  return prisma.$transaction(async (tx) => {
+    // Aynı kullanıcıya ait eşzamanlı istekleri sıraya koyarak duplicate bildirimleri önler.
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${`due-reminders:${userId}`}))`;
+
+    const existing = await tx.notification.findMany({
+      where: {
+        userId,
+        loanId: { in: candidates.map((c) => c.loanId) },
+        type: { in: DUE_REMINDER_TYPES },
+      },
+      select: { loanId: true, type: true },
+    });
+
+    const sentByLoan = new Map<string, Set<NotificationType>>();
+    for (const row of existing) {
+      if (!row.loanId) continue;
+      let set = sentByLoan.get(row.loanId);
+      if (!set) {
+        set = new Set<NotificationType>();
+        sentByLoan.set(row.loanId, set);
+      }
+      set.add(row.type);
+    }
+
+    const data: Prisma.NotificationCreateManyInput[] = [];
+    for (const candidate of candidates) {
+      const sentTypes = sentByLoan.get(candidate.loanId);
+      if (sentTypes && DUE_REMINDERS.slice(0, candidate.index + 1).some((r) => sentTypes.has(r.type))) {
+        continue;
+      }
+      data.push(candidate.input);
+    }
+
+    if (data.length === 0) return 0;
+    const { count } = await tx.notification.createMany({ data });
+    return count;
+  });
 }
 
 /**
