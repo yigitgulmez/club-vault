@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { AccessDeniedCard, ROLE_META } from "@/components/layout";
-import { Badge, Button, Input, Modal } from "@/components/ui";
+import { Badge, Button, Input, Modal, Select } from "@/components/ui";
 import { ApiError, apiClient } from "@/lib/api-client";
 import { unwrapList } from "@/lib/format";
 import {
@@ -418,37 +418,25 @@ export default function AdminPanelPage() {
             error={clubFieldErrors.description}
           />
 
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="create-club-president"
-              className="text-sm font-medium text-zinc-800 dark:text-zinc-200"
-            >
-              Kulüp Başkanı (Opsiyonel)
-            </label>
-            <select
-              id="create-club-president"
-              value={clubForm.presidentId}
-              onChange={(e) =>
-                setClubForm((prev) => ({
-                  ...prev,
-                  presidentId: e.target.value,
-                }))
-              }
-              className="h-10 rounded-lg border border-zinc-300 bg-white px-3 text-sm text-zinc-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
-            >
-              <option value="">Başkan seçilmedi</option>
-              {selectableUsers.map((user) => (
-                <option key={user.id} value={user.id}>
-                  {user.firstName} {user.lastName} ({user.email})
-                </option>
-              ))}
-            </select>
-            {clubFieldErrors.presidentId && (
-              <p className="text-xs font-medium text-red-600 dark:text-red-400">
-                {clubFieldErrors.presidentId[0]}
-              </p>
-            )}
-          </div>
+          <Select
+            id="create-club-president"
+            label="Kulüp Başkanı (Opsiyonel)"
+            value={clubForm.presidentId}
+            onChange={(e) =>
+              setClubForm((prev) => ({
+                ...prev,
+                presidentId: e.target.value,
+              }))
+            }
+            error={clubFieldErrors.presidentId}
+          >
+            <option value="">Başkan seçilmedi</option>
+            {selectableUsers.map((user) => (
+              <option key={user.id} value={user.id}>
+                {user.firstName} {user.lastName} ({user.email})
+              </option>
+            ))}
+          </Select>
 
           <div className="flex justify-end gap-2 pt-2">
             <Button
@@ -480,27 +468,19 @@ export default function AdminPanelPage() {
         )}
 
         <form onSubmit={handleAssignPresident} className="space-y-4">
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="assign-president-select"
-              className="text-sm font-medium text-zinc-800 dark:text-zinc-200"
-            >
-              Kullanıcı Seçin
-            </label>
-            <select
-              id="assign-president-select"
-              value={selectedPresidentId}
-              onChange={(e) => setSelectedPresidentId(e.target.value)}
-              className="h-10 rounded-lg border border-zinc-300 bg-white px-3 text-sm text-zinc-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
-            >
-              <option value="">Başkanlığı Kaldır</option>
-              {selectableUsers.map((user) => (
-                <option key={user.id} value={user.id}>
-                  {user.firstName} {user.lastName} — {user.email}
-                </option>
-              ))}
-            </select>
-          </div>
+          <Select
+            id="assign-president-select"
+            label="Kullanıcı Seçin"
+            value={selectedPresidentId}
+            onChange={(e) => setSelectedPresidentId(e.target.value)}
+          >
+            <option value="">Başkanlığı Kaldır</option>
+            {selectableUsers.map((user) => (
+              <option key={user.id} value={user.id}>
+                {user.firstName} {user.lastName} — {user.email}
+              </option>
+            ))}
+          </Select>
 
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="outline" onClick={() => setAssigningClub(null)}>
